@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DOPEY OSINT - Location Sharing</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;background:#080d18;color:#eef4ff;
+  font-family:Arial,sans-serif;padding:24px 16px;
+}
+main{
+  max-width:480px;margin:30px auto;background:#111b2d;
+  padding:25px;border-radius:18px;border:1px solid #263954;
+}
+h1{color:#38bdf8;text-align:center}
+p{line-height:1.6;color:#c3d0e3}
+button{
+  width:100%;padding:15px;margin-top:12px;
+  border:0;border-radius:10px;font-size:16px;
+  font-weight:bold;cursor:pointer;background:#0284c7;color:white;
+}
+.secondary{background:#243650}
+#result{margin-top:20px;overflow-wrap:anywhere}
+.item{padding:12px;background:#1b2940;border-radius:9px;margin:9px 0}
+a{color:#38bdf8}
+small{color:#9eb0c9}
+</style>
+</head>
+<body>
+<main>
+<h1>DOPEY OSINT</h1>
+<p style="text-align:center">Voluntary GPS Location Sharing</p>
+
+<p>
+This page can display your device's location only after you
+choose to share it and grant your browser permission.
+Your coordinates will not be secretly collected.
+</p>
+
+<button onclick="getLocation()">Share my location</button>
+
+<div id="result" aria-live="polite"></div>
+
+<button id="share" class="secondary" hidden onclick="shareLocation()">
+Share coordinates
+</button>
+
+<button id="copy" class="secondary" hidden onclick="copyLocation()">
+Copy location details
+</button>
+
+<p><small>GPS accuracy depends on your device, surroundings and location settings.
+This page does not transmit coordinates to a remote server.</small></p>
+</main>
+
+<script>
+let locationText = "";
+
+function getLocation(){
+  const result = document.getElementById("result");
+  result.innerHTML = "<p>Requesting location permission...</p>";
+
+  if(!navigator.geolocation){
+    result.textContent = "Your browser does not support GPS location.";
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    position => {
+      const lat = position.coords.latitude;
+      const lon = position.coords.longitude;
+      const accuracy = position.coords.accuracy;
+
+      const map = "https://www.openstreetmap.org/?mlat=" +
+        lat + "&mlon=" + lon + "#map=18/" + lat + "/" + lon;
+
+      locationText =
+        "DOPEY OSINT - Voluntarily shared location\n" +
+        "Latitude: " + lat + "\n" +
+        "Longitude: " + lon + "\n" +
+        "Accuracy: approximately " + Math.round(accuracy) + " metres\n" +
+        "Map: " + map;
+
+      result.innerHTML = `
+        <div class="item"><b>Latitude:</b> ${lat}</div>
+        <div class="item"><b>Longitude:</b> ${lon}</div>
+        <div class="item"><b>Accuracy:</b> approximately ${Math.round(accuracy)} metres</div>
+        <div class="item"><b>Location:</b> GPS coordinates received</div>
+        <p><a href="${map}" target="_blank" rel="noopener">Open location on map</a></p>
+      `;
+
+      document.getElementById("share").hidden = false;
+      document.getElementById("copy").hidden = false;
+    },
+    error => {
+      const messages = {
+        1: "Location permission was denied.",
+        2: "Your device could not determine its location.",
+        3: "Location request timed out."
+      };
+      result.textContent = messages[error.code] || "Location unavailable.";
+    },
+    {enableHighAccuracy:true, timeout:30000, maximumAge:0}
+  );
+}
+
+async function copyLocation(){
+  try {
+    await navigator.clipboard.writeText(locationText);
+    alert("Location details copied.");
+  } catch(e) {
+    alert("Copy unavailable. Please select and copy the displayed details.");
+  }
+}
+
+async function shareLocation(){
+  if(navigator.share){
+    try {
+      await navigator.share({
+        title:"My shared location",
+        text:locationText
+      });
+    } catch(e){}
+  } else {
+    copyLocation();
+  }
+}
+</script>
+</body>
+</html>
